@@ -114,13 +114,15 @@
                 <!-- Основной контент -->
                 <Grid Margin="20">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/> <!-- 0: Title -->
+                        <RowDefinition Height="Auto"/> <!-- 1: API Key -->
+                        <RowDefinition Height="Auto"/> <!-- 2: Query -->
+                        <RowDefinition Height="Auto"/> <!-- 3: Buttons -->
+                        <RowDefinition Height="*"/>    <!-- 4: Result -->
                     </Grid.RowDefinitions>
 
                     <!-- Заголовок и кнопка закрытия -->
-                    <Grid Grid.Row="0" Margin="0,0,0,20" MouseDown="TitleBar_MouseDown">
+                    <Grid Grid.Row="0" Margin="0,0,0,10" MouseDown="TitleBar_MouseDown">
                         <TextBlock Text="TestAI" Foreground="White" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         <Button Content="✕"
                                 HorizontalAlignment="Right"
@@ -154,15 +156,30 @@
                         </Button>
                     </Grid>
 
+                    <!-- Панель API ключа -->
+                    <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <PasswordBox x:Name="txtApiKey" Style="{StaticResource GlassTextBox}" Padding="10,10,90,10" PasswordChanged="TxtApiKey_PasswordChanged" />
+                        <TextBlock Text="Ваш API ключ..." IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="#A0FFFFFF" Margin="15,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Password, ElementName=txtApiKey}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
                     <!-- Панель ввода запроса -->
-                    <Grid Grid.Row="1">
+                    <Grid Grid.Row="2">
                         <TextBox x:Name="txtQuery" 
                                   Style="{StaticResource GlassTextBox}"
                                   MinHeight="80"
                                   Text=""/>
-
-                        <!-- ИСПРАВЛЕНО: Удален дублирующий атрибут Style -->
-                        <TextBlock Text="Ваш запрос к AI...">
+                        <TextBlock Text="Ваш запрос к AI..." BasedOn="{StaticResource PlaceholderTextStyle}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderTextStyle}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -176,22 +193,21 @@
                         </TextBlock>
                     </Grid>
 
-                    <!-- Кнопка и область для вывода результата -->
-                    <Button x:Name="btnSend" 
-                            Grid.Row="2" 
-                            Content="Отправить"
-                            Style="{StaticResource GlassButton}"
-                            HorizontalAlignment="Center" 
-                            VerticalAlignment="Top"
-                            Margin="0,10,0,0"
-                            Click="BtnSend_Click" Height="40" Width="122"/>
+                    <!-- Панель кнопок -->
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,15,0,0">
+                        <Button x:Name="btnSend" Content="Отправить" Style="{StaticResource GlassButton}" Click="BtnSend_Click"/>
+                        <Button x:Name="btnClear" Content="Очистить" Style="{StaticResource GlassButton}" Margin="10,0,0,0" Click="BtnClear_Click"/>
+                    </StackPanel>
 
                     <!-- Область вывода ответа -->
-                    <Border Grid.Row="2" 
-                            Margin="0,60,0,0"
+                    <Border Grid.Row="4"
+                            Margin="0,15,0,0"
                             CornerRadius="10"
                             Background="#20FFFFFF">
                         <Grid>
+                            <!-- Индикатор загрузки -->
+                            <ProgressBar x:Name="loadingIndicator" IsIndeterminate="True" Visibility="Collapsed" Height="5" VerticalAlignment="Top" Margin="5"/>
+
                             <ScrollViewer Margin="1" VerticalScrollBarVisibility="Auto">
                                 <TextBlock x:Name="txtResult" 
                                            Text="" 
@@ -200,8 +216,7 @@
                                            FontSize="14"
                                            Foreground="#E0FFFFFF"/>
                             </ScrollViewer>
-                            <!-- ИСПРАВЛЕНО: Удален дублирующий атрибут Style -->
-                            <TextBlock Text="Ответ от AI появится здесь..." Margin="15,15,0,0">
+                            <TextBlock Text="Ответ от AI появится здесь..." BasedOn="{StaticResource PlaceholderTextStyle}" Margin="15">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderTextStyle}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -213,6 +228,25 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+
+                            <!-- Кнопка Копировать -->
+                            <Button x:Name="btnCopy"
+                                    Content="❐"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Margin="0,8,8,0"
+                                    Width="30" Height="30"
+                                    FontSize="14"
+                                    ToolTip="Скопировать ответ"
+                                    Visibility="Collapsed"
+                                    Click="BtnCopy_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource GlassButton}">
+                                        <Setter Property="Background" Value="#30FFFFFF"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                         </Grid>
                     </Border>
                 </Grid>

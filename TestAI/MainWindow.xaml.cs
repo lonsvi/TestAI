@@ -4,25 +4,28 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Input; // <-- ДОБАВЛЕНО: для обработки событий мыши
-// Требуется установить NuGet пакет Newtonsoft.Json
+using System.Windows.Controls;
+using System.Windows.Input;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using TestAI.Properties;
 
 namespace TestAI
 {
     public partial class MainWindow : Window
     {
-        // ВАЖНО: Вставьте сюда ваш API ключ, полученный в Google AI Studio
-        private const string ApiKey = "АПИ";
-        private const string GeminiApiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=";
-
-        // Создаем один статический экземпляр HttpClient
+        private const string GeminiApiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=";
         private static readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
 
         public MainWindow()
         {
             InitializeComponent();
+            LoadSettings();
+        }
+
+        private void LoadSettings()
+        {
+            txtApiKey.Password = Settings.Default.ApiKey;
         }
 
         private async void BtnSend_Click(object sender, RoutedEventArgs e)
@@ -30,39 +33,37 @@ namespace TestAI
             string query = txtQuery.Text.Trim();
             if (string.IsNullOrEmpty(query))
             {
-                txtResult.Text = "Ошибка: Поле запроса не может быть пустым.";
+                ShowError("Поле запроса не может быть пустым.");
                 return;
             }
 
-            // Блокируем кнопку и поле ввода на время запроса
-            btnSend.IsEnabled = false;
-            txtQuery.IsEnabled = false;
-            txtResult.Text = "Обращаюсь к искусственному интеллекту...";
+            string apiKey = txtApiKey.Password.Trim();
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                ShowError("API ключ не указан. Введите его в поле выше.");
+                return;
+            }
+
+            SetLoadingState(true);
 
             try
             {
-                string result = await AskGeminiAsync(query);
+                string result = await AskGeminiAsync(query, apiKey);
                 txtResult.Text = result;
+                btnCopy.Visibility = string.IsNullOrEmpty(result) ? Visibility.Collapsed : Visibility.Visible;
             }
             catch (Exception ex)
             {
-                txtResult.Text = $"Произошла критическая ошибка: {ex.Message}";
+                ShowError($"Произошла критическая ошибка: {ex.Message}");
             }
             finally
             {
-                // Разблокируем кнопку и поле ввода
-                btnSend.IsEnabled = true;
-                txtQuery.IsEnabled = true;
+                SetLoadingState(false);
             }
         }
 
-        private async Task<string> AskGeminiAsync(string query)
+        private async Task<string> AskGeminiAsync(string query, string apiKey)
         {
-            if (ApiKey.StartsWith("YOUR_") || string.IsNullOrEmpty(ApiKey))
-            {
-                return "Ошибка: API ключ не установлен.\n\nПожалуйста, получите ваш личный ключ по инструкции и вставьте его в код.";
-            }
-
             try
             {
                 var payload = new
@@ -76,7 +77,7 @@ namespace TestAI
                 string jsonPayload = JsonConvert.SerializeObject(payload);
                 var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await client.PostAsync(GeminiApiUrl + ApiKey, content);
+                HttpResponseMessage response = await client.PostAsync(GeminiApiUrl + apiKey, content);
                 string jsonResponse = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
@@ -84,9 +85,7 @@ namespace TestAI
                     return $"Ошибка ответа от сервера API (Код: {response.StatusCode}).\n\nПроверьте правильность API ключа и ваше интернет-соединение.\n\nОтвет сервера:\n{jsonResponse}";
                 }
 
-                // Динамический парсинг ответа с помощью Newtonsoft.Json
                 var parsedResponse = JObject.Parse(jsonResponse);
-
                 var candidate = parsedResponse["candidates"]?.FirstOrDefault();
                 if (candidate != null)
                 {
@@ -94,7 +93,6 @@ namespace TestAI
                     return responseText ?? "Не удалось извлечь текст из ответа.";
                 }
 
-                // Обработка блокировки запроса
                 var blockReason = parsedResponse["promptFeedback"]?["blockReason"]?.ToString();
                 if (!string.IsNullOrEmpty(blockReason))
                 {
@@ -113,16 +111,47 @@ namespace TestAI
             }
         }
 
-        // <-- НОВЫЙ КОД НАЧИНАЕТСЯ ЗДЕСЬ -->
+        private void SetLoadingState(bool isLoading)
+        {
+            loadingIndicator.Visibility = isLoading ? Visibility.Visible : Visibility.Collapsed;
+            btnSend.IsEnabled = !isLoading;
+            txtQuery.IsEnabled = !isLoading;
+            txtApiKey.IsEnabled = !isLoading;
+        }
 
-        // Метод для перетаскивания окна
+        private void ShowError(string message)
+        {
+            txtResult.Text = $"Ошибка: {message}";
+            btnCopy.Visibility = Visibility.Collapsed;
+        }
+
+        private void TxtApiKey_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            Settings.Default.ApiKey = txtApiKey.Password;
+            Settings.Default.Save();
+        }
+
+        private void BtnCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(txtResult.Text))
+            {
+                Clipboard.SetText(txtResult.Text);
+            }
+        }
+
+        private void BtnClear_Click(object sender, RoutedEventArgs e)
+        {
+            txtQuery.Clear();
+            txtResult.Text = "";
+            btnCopy.Visibility = Visibility.Collapsed;
+        }
+
         private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)
                 this.DragMove();
         }
 
-        // Метод для кнопки закрытия
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.Shutdown();
