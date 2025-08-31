@@ -1,0 +1,223 @@
+﻿<Window x:Class="TestAI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:TestAI"
+        mc:Ignorable="d"
+        Title="TestAI - Gemini Client" Height="550" Width="700"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- Стиль для TextBox с эффектом подсветки -->
+        <Style x:Key="GlassTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#30FFFFFF"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#50FFFFFF"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="AcceptsReturn" Value="True"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border" 
+                                CornerRadius="10" 
+                                Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <Border.Effect>
+                                <DropShadowEffect ShadowDepth="0" BlurRadius="10" Color="Black" Opacity="0.2"/>
+                            </Border.Effect>
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#80FFFFFF"/>
+                                <Setter TargetName="border" Property="Background" Value="#40FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Стиль для анимированной кнопки -->
+        <Style x:Key="GlassButton" TargetType="Button">
+            <Setter Property="Background" Value="#CCFFFFFF"/>
+            <Setter Property="Foreground" Value="#1E3A5F"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" CornerRadius="10" Background="{TemplateBinding Background}">
+                            <Border.Effect>
+                                <DropShadowEffect ShadowDepth="1" BlurRadius="5" Color="Black" Opacity="0.3"/>
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#AAFFFFFF"/>
+                                <Setter TargetName="border" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="2" Color="Black" Opacity="0.2"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Стиль для текста-плейсхолдера -->
+        <Style x:Key="PlaceholderTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#A0FFFFFF"/>
+            <Setter Property="Margin" Value="15,12,0,0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+    </Window.Resources>
+
+    <!-- Основной контейнер с полупрозрачным фоном -->
+    <Border CornerRadius="15" Padding="1">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E01E3A5F" Offset="0"/>
+                <GradientStop Color="#E03F608E" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Border CornerRadius="14" ClipToBounds="True">
+            <Grid>
+                <!-- Фон с эффектом шума (опционально) -->
+                <Rectangle Opacity="0.05">
+                    <Rectangle.Fill>
+                        <ImageBrush ImageSource="https://www.transparenttextures.com/patterns/subtle-noise.png" TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute"/>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <!-- Основной контент -->
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Заголовок и кнопка закрытия -->
+                    <Grid Grid.Row="0" Margin="0,0,0,20" MouseDown="TitleBar_MouseDown">
+                        <TextBlock Text="TestAI" Foreground="White" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Content="✕"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Width="30" Height="30"
+                                Background="Transparent"
+                                Foreground="#A0FFFFFF"
+                                BorderThickness="0"
+                                FontWeight="Bold"
+                                Click="CloseButton_Click"
+                                ToolTip="Закрыть">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="15">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#40FF0000"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+
+                    <!-- Панель ввода запроса -->
+                    <Grid Grid.Row="1">
+                        <TextBox x:Name="txtQuery" 
+                                  Style="{StaticResource GlassTextBox}"
+                                  MinHeight="80"
+                                  Text=""/>
+
+                        <!-- ИСПРАВЛЕНО: Удален дублирующий атрибут Style -->
+                        <TextBlock Text="Ваш запрос к AI...">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderTextStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=txtQuery}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <!-- Кнопка и область для вывода результата -->
+                    <Button x:Name="btnSend" 
+                            Grid.Row="2" 
+                            Content="Отправить"
+                            Style="{StaticResource GlassButton}"
+                            HorizontalAlignment="Center" 
+                            VerticalAlignment="Top"
+                            Margin="0,10,0,0"
+                            Click="BtnSend_Click" Height="40" Width="122"/>
+
+                    <!-- Область вывода ответа -->
+                    <Border Grid.Row="2" 
+                            Margin="0,60,0,0"
+                            CornerRadius="10"
+                            Background="#20FFFFFF">
+                        <Grid>
+                            <ScrollViewer Margin="1" VerticalScrollBarVisibility="Auto">
+                                <TextBlock x:Name="txtResult" 
+                                           Text="" 
+                                           Padding="15"
+                                           TextWrapping="Wrap"
+                                           FontSize="14"
+                                           Foreground="#E0FFFFFF"/>
+                            </ScrollViewer>
+                            <!-- ИСПРАВЛЕНО: Удален дублирующий атрибут Style -->
+                            <TextBlock Text="Ответ от AI появится здесь..." Margin="15,15,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource PlaceholderTextStyle}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtResult}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
+</Window>
+
